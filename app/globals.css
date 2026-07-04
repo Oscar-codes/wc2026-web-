@@ -1,26 +1,348 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Paleta v2 — dark editorial (Agntix) conservando identidad futbolera.
+   Ver docs/plan-modernizacion-ui.md */
+@theme {
+  --color-pitch-950: #0e0f11; /* fondo (tp-common-black-7) */
+  --color-pitch-900: #141414; /* superficies */
+  --color-pitch-800: #1a1b1e; /* cards */
+  --color-line: #f9f4e8;      /* texto crema */
+  --color-grass: #a0ff27;     /* acento verde neón */
+  --color-signal: #ff4851;    /* EN VIVO / alertas (rojo Agntix) */
+  --color-gold-soft: #ffc446; /* upgrades de tier / dorados suaves */
+
+  /* Tiers (sin cambios de identidad) */
+  --color-tier-base: #94a3b8;
+  --color-tier-silver: #cbd5e1;
+  --color-tier-gold: #fbbf24;
+
+  --radius-card: 14px;
+  --shadow-card: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+
+  --font-display: var(--font-clash), sans-serif;
+  --font-sans: var(--font-inter), sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  color-scheme: dark; /* scrollbars y form controls nativos acordes al tema */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---------- Versión WHITE (html.light) ----------
+   Solo re-define tokens: todas las utilidades flipean solas. */
+html.light {
+  color-scheme: light;
+  --color-pitch-950: #f4f2ec; /* papel cálido */
+  --color-pitch-900: #ffffff; /* superficies */
+  --color-pitch-800: #eae7de; /* cards suaves */
+  --color-line: #141414;      /* texto (negro Agntix) */
+  --color-grass: #3e8500;     /* verde legible sobre claro */
+  --color-signal: #e03131;
+  --color-gold-soft: #b45309;
+  /* Tiers legibles sobre blanco (plata/oro claros desaparecían) */
+  --color-tier-base: #64748b;
+  --color-tier-silver: #64748b;
+  --color-tier-gold: #b45309;
+}
+html.light .hairline {
+  border-color: rgb(0 0 0 / 0.12);
+}
+html.light .btn-pill {
+  border-color: rgb(0 0 0 / 0.25);
+}
+html.light .pill-icon {
+  background: rgb(0 0 0 / 0.08);
+}
+html.light .card-holo::after {
+  /* color-dodge desaparece sobre blanco */
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+html.light .card-frame-silver,
+html.light .card-frame-gold,
+html.light .card-frame-holo {
+  background-image: linear-gradient(var(--color-pitch-900), var(--color-pitch-900)),
+    linear-gradient(135deg, #b45309, #fbbf24, #b45309);
+}
+html.light .card-frame-silver {
+  background-image: linear-gradient(var(--color-pitch-900), var(--color-pitch-900)),
+    linear-gradient(135deg, #64748b, #cbd5e1, #64748b);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-pitch-950);
+  color: var(--color-line);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Accesibilidad: anillo de foco visible en la identidad del sitio */
+:focus-visible {
+  outline: 2px solid var(--color-grass);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Lift sutil de cards en grillas */
+.card-lift {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lift, .card-lift:hover { transition: none; transform: none; }
+}
+
+/* ---------- Patrones Agntix ---------- */
+
+/* Section header: subtitle chico + título gigante */
+.section-subtitle {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: color-mix(in srgb, var(--color-line) 55%, transparent);
+}
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+}
+
+/* Hairline divisorio dark */
+.hairline { border-color: rgb(255 255 255 / 0.1); }
+
+/* Reveal de títulos — CSS scroll-driven (sin JS, sin hydration mismatch).
+   Solo en navegadores con animation-timeline; en el resto, título estático. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section-title {
+      animation: title-in both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Botón pill con efectos (patrón tp-btn-black-radius Agntix):
+   flip vertical del texto + fill neón + glow + flecha en círculo que rota */
+/* display en :where() → especificidad 0: las utilidades Tailwind
+   (hidden, inline-flex responsive) SÍ pueden pisarlo */
+:where(.btn-pill) {
+  display: inline-flex;
+}
+.btn-pill {
+  position: relative;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 9999px;
+  padding: 0.55rem 0.55rem 0.55rem 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap; /* jamás colapsar a "solo flecha" */
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Label con doble copia: la visible sube, la copia entra desde abajo */
+.pill-label {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+}
+.pill-label > span {
+  display: inline-block;
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.pill-label::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 110%;
+  transition: top 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.btn-pill:hover .pill-label > span {
+  transform: translateY(-110%);
+}
+.btn-pill:hover .pill-label::after {
+  top: 0;
+}
+/* Flecha en círculo */
+.pill-icon {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.9rem;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background 0.35s;
+}
+.btn-pill:hover {
+  background: var(--color-grass);
+  border-color: var(--color-grass);
+  color: var(--color-pitch-950);
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgb(160 255 39 / 0.4), 0 0 70px rgb(160 255 39 / 0.15);
+}
+.btn-pill:hover .pill-icon {
+  background: var(--color-pitch-950);
+  color: var(--color-grass);
+  transform: rotate(-45deg);
+}
+/* Variante sólida (CTA principal) */
+.btn-pill-solid {
+  background: var(--color-grass);
+  border-color: var(--color-grass);
+  color: var(--color-pitch-950);
+  box-shadow: 0 0 22px rgb(160 255 39 / 0.25);
+}
+.btn-pill-solid .pill-icon {
+  background: rgb(14 15 17 / 0.15);
+}
+.btn-pill-solid:hover {
+  background: var(--color-line);
+  border-color: var(--color-line);
+  box-shadow: 0 0 28px rgb(249 244 232 / 0.35);
+}
+
+/* Link fantasma con flecha animada (para "Ver card completa", back-links) */
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, var(--color-line) 45%, transparent);
+  transition: color 0.3s ease;
+}
+.btn-ghost .ghost-arrow {
+  display: inline-block;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-ghost:hover {
+  color: var(--color-grass);
+}
+.btn-ghost:hover .ghost-arrow {
+  transform: translateX(4px);
+}
+.btn-ghost-back:hover .ghost-arrow {
+  transform: translateX(-4px);
+}
+
+/* Chips de filtro: glow sutil */
+.chip-glow {
+  transition: all 0.3s ease-in-out;
+}
+.chip-glow:hover {
+  border-color: rgb(160 255 39 / 0.6);
+  box-shadow: 0 0 18px rgb(160 255 39 / 0.2);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-pill, .pill-label > span, .pill-label::after, .pill-icon, .chip-glow {
+    transition: none !important;
+  }
+  .btn-pill:hover, .chip-glow:hover { transform: none; }
+}
+
+/* Marquee infinito (patrón text-slider Agntix) */
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  display: flex;
+}
+.marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 100%;
+  animation: marquee 30s linear infinite;
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+/* ---------- Marcos por tier (sin cambios) ---------- */
+.card-frame-base {
+  border: 1px solid var(--color-tier-base);
+}
+.card-frame-silver,
+.card-frame-gold,
+.card-frame-holo {
+  border: 2px solid transparent;
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+.card-frame-silver {
+  background-image: linear-gradient(var(--color-pitch-900), var(--color-pitch-900)),
+    linear-gradient(135deg, #cbd5e1, #94a3b8, #e2e8f0);
+}
+.card-frame-gold,
+.card-frame-holo {
+  background-image: linear-gradient(var(--color-pitch-900), var(--color-pitch-900)),
+    linear-gradient(135deg, #fbbf24, #b45309, #fde68a);
+}
+
+.card-shine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.18) 50%, transparent 60%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.card-shine-hover:hover::before {
+  animation: shine 0.9s ease forwards;
+}
+.card-shine-auto::before {
+  animation: shine 6s ease infinite;
+}
+@keyframes shine {
+  from { background-position: 120% 0; }
+  30%, to { background-position: -60% 0; }
+}
+
+.card-holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--holo-angle, 0deg),
+    #ff008450, #fca40040, #ffff0030, #00ff8a40, #00cfff50, #cc4cfa40, #ff008450
+  );
+  mix-blend-mode: color-dodge;
+  opacity: var(--holo-opacity, 0.5);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-shine::before { animation: none !important; }
+  .card-holo::after { opacity: 0.3; }
+  .marquee-track { animation: none; }
 }
